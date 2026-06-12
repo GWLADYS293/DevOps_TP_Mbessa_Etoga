@@ -1,0 +1,43 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_HUB_CREDENTIALS = credentials('docker-hub-credentials')
+        IMAGE_NAME = "mbessa_etoga-flask-app"
+    }
+
+    stages {
+        stage('Clonage') {
+            steps {
+                checkout scm
+                echo '✅ Clonage du dépôt GitHub terminé.'
+            }
+        }
+
+        stage('Image') {
+            steps {
+                script {
+                    sh "docker build -t ${IMAGE_NAME} ."
+                }
+                echo '✅ Image Docker construite avec succès.'
+            }
+        }
+
+        stage('Publication') {
+            steps {
+                script {
+                    sh "echo ${DOCKER_HUB_CREDENTIALS_PSW} | docker login -u ${DOCKER_HUB_CREDENTIALS_USR} --password-stdin"
+                    sh "docker tag ${IMAGE_NAME} ${DOCKER_HUB_CREDENTIALS_USR}/${IMAGE_NAME}:latest"
+                    sh "docker push ${DOCKER_HUB_CREDENTIALS_USR}/${IMAGE_NAME}:latest"
+                }
+                echo '✅ Image publiée sur Docker Hub.'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh "docker logout"
+        }
+    }
+}
